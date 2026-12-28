@@ -1,0 +1,224 @@
+/* ---- the three panels: left (navigation), center (the screen) and right (the details of the selected item) ----
+   Every panel has a header (--panel-head-height) and a body (--panel-pad), so their lines and insets meet. */
+/* The right panel is a drawer over the center panel on wide screens: 52rem (--right-w) wide, up to the whole center area. */
+.shell { --left-col: var(--left-w, 20rem);
+  display: grid; grid-template-columns: var(--left-col) minmax(0, 1fr); gap: var(--panel-gap); height: calc(100vh - 2 * var(--panel-gap)); }
+.panel { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--panel); border-radius: var(--panel-radius); }
+/* The line between neighbouring panels is an inset shadow, so the dark headers (painted above it) stay unbroken. */
+.panel + .panel { box-shadow: inset 1px 0 0 var(--line); }
+.center-panel { background: var(--sheet); container: center / inline-size; }
+.panel-header { flex: none; display: flex; align-items: center; gap: var(--space-sm); height: var(--panel-head-height); padding: 0 var(--panel-pad); background: var(--head); border-bottom: 1px solid var(--head-line); }
+/* Inside the dark header the text tokens are re-pointed to light values; a control that keeps its white face resets them. */
+.panel-header { --ink: var(--head-ink); --ink-label: var(--head-ink-label); --ink-soft: var(--head-ink-soft); --accent: var(--head-accent); --hover: var(--head-hover); color: var(--ink); }
+.panel-header .btn, .panel-header select, .panel-header input, .panel-header textarea { --ink: var(--light-ink); --ink-soft: var(--light-ink-soft); --accent: var(--light-accent); --hover: var(--light-control-hover); }
+.panel-header .btn.primary { --accent: var(--light-accent); }
+.panel-header .header-icon { width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: 1px solid transparent; border-radius: var(--ctl-r); color: var(--ink-soft); }
+.panel-header .header-icon:hover { background: var(--hover); color: var(--head-ink-strong); }
+.panel-header .header-icon:focus-visible { outline-offset: 0.125rem; }
+.panel-header .menubtn { background: transparent; border-color: var(--head-border); color: var(--ink); }
+.panel-title { display: flex; gap: 0.3rem; align-items: baseline; flex: 1; min-width: 0; margin: 0; font-size: var(--font-size-section); line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel-title .n { color: var(--ink-label); font-weight: 400; }
+.panel-title .title-edit, .panel-title .title-input { font-size: inherit; }
+.panel-tools { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
+.panel-tools:empty { display: none; }
+.panel-tools .btn { height: var(--ctl-h-sm); padding: 0 0.6rem; }
+.panel-body { flex: 1; min-height: 0; overflow: auto; padding: var(--panel-pad); }
+.panel-foot { flex: none; padding: 0 var(--panel-pad) var(--panel-pad); }
+.panel-foot:empty { display: none; }
+.panel-foot .field { margin: 0; }
+.panel-header .back { display: none; }
+
+/* The fold button and the drag handle of the left and right panel: wide screens only. */
+.iconbtn.panel-toggle, .panel-grip { display: none; }
+@media (min-width: 53.8125rem) {
+  .iconbtn.panel-toggle { display: inline-grid; }
+  .center-panel .panel-toggle svg { transform: scaleX(-1); }
+  .shell:not(.has-right) .center-panel .iconbtn.panel-toggle, body:not(.right-collapsed) .center-panel .iconbtn.panel-toggle { display: none; }  /* the fold button is in the open right panel's header; the center one only opens it */
+  .panel-grip { display: block; position: absolute; top: 0; bottom: 0; z-index: var(--z-grip); width: 0.5rem; cursor: col-resize; touch-action: none; }
+  .left-panel > .panel-grip { right: 0; border-radius: 0 var(--panel-radius) var(--panel-radius) 0; }
+  .right-panel > .panel-grip { left: 0; border-radius: var(--panel-radius) 0 0 var(--panel-radius); }
+  .panel-grip:hover, .panel-grip:focus-visible, body.panel-dragging .panel-grip { background: var(--hover); outline: none; }
+  body.panel-dragging { user-select: none; cursor: col-resize; }
+  body.left-collapsed .shell { --left-col: 4rem; }
+  /* Three-column layout on wide screens: left navigation, center screen, and docked right details panel. */
+  body:not(.right-collapsed) .shell.has-right { --right-col: min(max(30rem, var(--right-w, 52rem)), 60rem, 50%); grid-template-columns: var(--left-col) minmax(0, 1fr) var(--right-col); }
+  .shell .left-panel { grid-column: 1; grid-row: 1; }
+  .shell .center-panel { grid-column: 2; grid-row: 1; }
+  .shell.has-right .right-panel { grid-column: 3; grid-row: 1; width: auto; height: 100%; border-left: 1px solid var(--line); box-shadow: none; }
+  body.right-collapsed .shell.has-right .right-panel { display: none; }
+  body.left-collapsed .left-panel > .panel-grip { display: none; }
+  /* Details: the right panel of a list screen is closed (out of the layout) until an item is chosen or New is pressed. */
+  .right-panel .panel-body { padding-inline: var(--content-pad); }  /* 52rem less 2 x 2rem: a column of --form-max-w, centered when the panel is wider */
+  .right-panel .panel-body > * { width: min(100%, var(--form-max-w)); margin-inline: auto; box-sizing: border-box; }
+  .right-panel .panel-body > .data-list, .right-panel .panel-body > .knowledge { width: 100%; max-width: none; }
+  .right-panel .panel-body > .tabs, .right-panel .panel-body > .chat-col { width: 100%; max-width: none; }  /* the tab bar and chat stage span the panel */
+  .right-panel .panel-body:has(> .chat-col) { --chat-pad: var(--content-pad); }
+}
+
+/* ---- center panel: the breadcrumb, then the screen ---- */
+.center-panel > .panel-header { font-size: var(--font-size-section); justify-content: space-between; }
+.center-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.crumb { flex: 1; color: var(--ink); display: flex; align-items: baseline; gap: 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.crumb > * { flex: none; }
+.crumb .title-edit { display: block; background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumb > .crumb-screen { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 600; }
+.crumb-actions { margin-left: auto; padding-left: var(--space-sm); }
+.crumb-workspace { white-space: pre; }
+.crumb-link { color: inherit; text-decoration: none; }
+.crumb-link:hover { text-decoration: underline; }
+.menubtn { display: none; border: 1px solid var(--line); background: var(--card); border-radius: var(--ctl-r); cursor: pointer; }
+
+#view { min-width: 0; display: flex; flex-direction: column; gap: var(--space-xs); }
+#view:has(> .chat-main), #view:has(> .job-detail) { padding-bottom: 0; overflow: hidden; }
+#view:has(> .screen > .qv) { padding-bottom: 0; }
+#view > h3 { margin: 0 0 var(--space-sm); }
+#view > h3:not(:first-child) { margin-top: var(--space-md); }
+@media (min-width: 53.8125rem) {
+  #view.settings-view,
+  #view:has(> .page-padded) { padding-inline: var(--content-pad); }
+}
+
+.page-form-shell { position: relative; width: 100%; display: flex; flex-direction: column; gap: var(--space-sm); }
+.page-back-row { display: flex; width: min(100%, var(--form-max-w)); margin-inline: auto; box-sizing: border-box; }
+.page-back-row .back-btn { margin-left: -0.5rem; }
+@container center (min-width: 62rem) {
+  .page-form-shell .page-back-row { position: absolute; top: 0; left: 0; z-index: var(--z-base); width: auto; margin-inline: 0; }
+  .page-form-shell .page-back-row .back-btn { margin-left: 0; }
+}
+.form-wrap, .page-list-shell, .agents-list-wrap, .tasklist, .chats-list { width: min(100%, var(--form-max-w)); margin-inline: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-sm); }
+.home { width: min(100%, var(--form-max-w)); margin-inline: auto; box-sizing: border-box; }
+
+/* ---- left panel: the screens of the selected Workspace, and the pages of a settings screen ---- */
+.left-panel { background: var(--aside); --row-h: 2rem; --row-x: var(--space-xs); --row-gap: 0.6rem; --left-icon: var(--icon-size); --left-indent: calc(var(--left-icon) + var(--row-gap)); }
+.brand { display: inline-flex; align-items: center; line-height: 1; text-decoration: none; }
+.brand svg { height: 1.375rem; width: auto; max-width: 100%; display: block; }
+.left-panel .brand { flex: 1; }
+/* The body keeps the panel inset (8px). A row adds its own 4px, so its label starts 12px from the panel edge. */
+.left-panel .panel-body, .settings-nav { display: flex; flex-direction: column; gap: var(--space-xs); }
+.left-panel .panel-body { padding-top: var(--space-md); }
+.nav-section { display: flex; flex-direction: column; gap: var(--space-xs); }
+.left-panel .panel-body > .nav-section:not([hidden]) ~ .nav-section:not([hidden]) { margin-top: calc(var(--space-sm) - var(--space-xs)); padding-top: var(--space-sm); border-top: 1px solid var(--line); }
+.settings-nav > .nav-section:not([hidden]) { margin-top: calc(var(--space-md) - var(--space-xs)); }
+.settings-nav > .nav-settings-back + .nav-section:not([hidden]) { margin-top: calc(var(--space-sm) - var(--space-xs)); padding-top: var(--space-sm); border-top: 1px solid var(--line); }
+.nav-settings-back > svg { transform: translateX(-4px); }
+.nav-section-title { padding: 0 var(--row-x); font-size: var(--font-size-secondary); font-weight: 600; color: var(--ink-soft); }
+.nav-subgroup { display: flex; flex-direction: column; gap: var(--space-xs); }
+.nav-subgroup + .nav-subgroup { margin-top: calc(var(--space-sm) - var(--space-xs)); }
+.nav-row-action { border: 0; font: inherit; color: var(--ink-soft); cursor: pointer; text-align: left; }
+.nav-row-action:hover { color: var(--ink); }
+.nav-state { flex: none; margin-left: auto; }
+.nav-running-dot { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--running); display: inline-block; animation: nav-dot-pulse 1.8s ease-in-out infinite; }
+@keyframes nav-dot-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+.nav-flyout-arrow { margin-left: auto; display: inline-flex; align-items: center; color: var(--ink-soft); }
+.nav-flyout-arrow svg { width: var(--icon-size-sm); height: var(--icon-size-sm); transform: rotate(-90deg); }
+/* One row, everywhere in the panel (.nav-row): a screen link, a section head, an item of Pinned / Chats / Queues / the
+   settings pages, the Settings button. --hover under the pointer, --sel-strong when selected, regular weight, no bar.
+   The row's own box carries the fill; the .nav-row-link inside an item stays transparent. */
+.nav-row { display: flex; align-items: center; gap: var(--row-gap); width: 100%; min-width: 0; min-height: var(--row-h); padding: var(--space-xs) var(--row-x); border: 0; border-radius: var(--radius-md); background: none; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+.nav-row--new-chat { border: 1px solid var(--line); padding-inline: calc(var(--row-x) - 1px); background: var(--card); box-shadow: var(--shadow-subtle); font-weight: 500; }
+.nav-row--new-chat:hover { background: var(--hover); border-color: var(--line-button); }
+.nav-row--new-chat[aria-current="page"], .nav-row--new-chat[aria-current="page"]:hover { border-color: color-mix(in srgb, var(--sel-bar) 40%, var(--line)); font-weight: 500; }
+/* Every icon of a top-level row sits in the same fixed box, so the icon centers and the label edges line up. */
+.nav-row > svg, .nav-row-link > svg { flex: none; width: var(--left-icon); height: var(--left-icon); }
+.nav-row:hover { background: var(--hover); }
+.nav-row:focus-visible, .nav-row:has(> .nav-row-link:focus-visible) { outline: 2px solid var(--focus-border); outline-offset: -2px; }
+.nav-row[aria-current="page"], .nav-row:has(> [aria-current="page"]),
+.nav-row[aria-current="page"]:hover, .nav-row:has(> [aria-current="page"]):hover { background: var(--sel-strong); color: var(--sel-strong-ink); font-weight: 400; box-shadow: none; }
+.nav-row:not(.nav-section-head)[aria-expanded="true"], .nav-head--picker[aria-expanded="true"] { background: var(--hover); }  /* open is not selected: it keeps the hover fill (a fold head is never filled, a picker menu is) */
+/* An item (a Chat, a Queue, a settings page): the link and, for a Chat or Queue, the ⋯ button, in one row. */
+.nav-row--item, .nav-row--sub { gap: 0; padding: 0; }
+.nav-row-link { display: flex; flex: 1; align-items: center; gap: var(--row-gap); min-width: 0; min-height: var(--row-h); padding: var(--space-xs) var(--row-x) var(--space-xs) calc(var(--row-x) + var(--left-indent)); overflow: hidden; background: transparent; color: inherit; text-decoration: none; }
+.nav-row-link:focus-visible { outline: none; }
+.nav-row-link.nav-row-link--flat { padding-left: var(--row-x); }
+.nav-row .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-row-more { display: inline-grid; place-items: center; flex: none; padding: 0; margin-right: 0.2rem; color: var(--ink-soft); opacity: 0; }  /* only faded, not visibility:hidden: the button stays in the accessibility tree and the Tab order */
+.nav-row:hover .nav-row-more, .nav-row:focus-within .nav-row-more, .nav-row:has([aria-current="page"]) .nav-row-more, .nav-row-more[aria-expanded="true"] { opacity: 1; }
+.nav-row-more:hover { color: var(--ink); }
+.nav-row-more:focus-visible { outline: 2px solid var(--focus-border); outline-offset: -2px; }
+.nav-row-more svg { width: var(--icon-size-sm); height: var(--icon-size-sm); }
+.nav-row.is-renaming .nav-row-more, .nav-row.is-renaming .nav-state { display: none; }
+@media (hover: none), (pointer: coarse) { .nav-row-more { opacity: 1; } }
+.left-label { margin: 0; font-size: var(--font-size-body); color: var(--ink); }
+.nav-note { margin: 0.6rem var(--row-x); padding-left: var(--left-indent); font-size: var(--font-size-secondary); color: var(--ink-soft); }
+/* A group: a section head and the rows under it. Chats, Pinned and Queues fold; the settings groups do not. */
+.nav-group { display: grid; gap: var(--space-xs); margin: 0; }
+.nav-group[hidden] { display: none; }
+.nav-section-head .left-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-section--history .nav-section-head { min-height: 1.75rem; color: var(--ink-soft); }
+.nav-section--history .nav-section-head .left-label { font-size: var(--font-size-secondary); font-weight: 500; color: var(--ink-soft); }
+.nav-section--history .nav-section-head > svg { color: var(--ink-soft); }
+.nav-section--history .nav-section-head:hover .left-label { color: var(--ink); }
+.nav-section-head .fold-arrow { display: inline-grid; place-items: center; flex: none; color: var(--ink-soft); }
+.nav-section-head .fold-arrow { margin-left: calc(0.3rem - var(--row-gap)); }  /* the arrow sits right after the heading text */
+.nav-head--picker .left-label { flex: 1; }  /* the Workspace picker of a settings screen: its arrow is at the end */
+.nav-section-head .fold-arrow svg { width: var(--icon-size-xs); height: var(--icon-size-xs); transition: transform 0.12s; }
+.nav-group.folded .fold-arrow svg { transform: rotate(-90deg); }
+.nav-group.folded > .nav-group-items { display: none; }
+/* a thin guide under the head's icon groups the rows of a group */
+.nav-group-items { position: relative; display: grid; gap: var(--space-xs); margin: 0; }
+.nav-group-items > * { position: relative; }
+.nav-group-items::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--row-x) + var(--left-icon) / 2); width: 1px; background: var(--line); pointer-events: none; }
+.nav-group--lists > .nav-group-items { max-height: 38vh; overflow-y: auto; }
+.left-foot { padding: var(--panel-pad); border-top: 1px solid var(--line); }
+.left-bottom { display: flex; align-items: center; gap: 0.3rem; }
+.left-bottom .nav-row { flex: 1; width: auto; }
+@media (min-width: 53.8125rem) {
+  /* Folded: only the icons stay. */
+  body.left-collapsed .left-panel .panel-header { justify-content: center; padding-inline: 0; }
+  body.left-collapsed .left-panel .brand { display: none; }
+  body.left-collapsed .left-panel .panel-body { padding-inline: var(--space-sm); align-items: stretch; }
+  body.left-collapsed .left-bottom { flex-direction: column; }
+  body.left-collapsed .left-bottom .nav-row { flex: none; align-self: stretch; }
+  body.left-collapsed .left-panel .lbl, body.left-collapsed .left-panel .linkbtn, body.left-collapsed .nav-note,
+  body.left-collapsed .nav-group--lists > .nav-group-items,
+  body.left-collapsed .nav-row-more, body.left-collapsed .nav-group-items::before { display: none; }
+  body.left-collapsed .left-panel .nav-row, body.left-collapsed .left-panel .nav-row-link { width: 100%; justify-content: center; padding: var(--space-xs) 0; }
+  body.left-collapsed .left-panel .nav-section-head { margin: 0.2rem 0; }
+}
+
+/* ---- right panel: one structure on every screen (right-panel.js): header, body of labelled fields, footer ---- */
+.right-panel { background: var(--aside); }
+.right-panel .panel-body a:hover, .right-panel .task-row:hover { background: var(--aside-hover); }  /* the side panel is supporting information: a cool grey, not white */
+.right-panel .panel-body { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+.right-panel .panel-body:has(> .chat-col) { overflow: hidden; padding-bottom: 0; --chat-fade-bg: var(--aside); }
+.right-panel .panel-body > .chat-col { width: 100%; max-width: none; }
+.right-panel .field { width: 100%; min-width: 0; margin: 0; gap: 0; }
+.right-panel .field[data-field="content"] { display: flex; flex: 1 1 12rem; flex-direction: column; min-height: 0; }
+.right-panel .field[data-field="content"] > .task-content { flex: 1; min-height: 8rem; }
+.right-panel .field[data-field="content"] .content-input { flex: 1; height: 100%; min-height: 0; overflow: auto; }
+.right-panel .field > * { min-width: 0; max-width: 100%; }
+.right-panel .field > input, .right-panel .field > select, .right-panel .field > textarea { width: 100%; min-width: 0; max-width: 100%; }
+.right-panel .task-content { min-height: 8rem; }
+.right-panel .meta { margin: 0.3rem 0; }
+.right-panel .ds code { margin-right: var(--space-sm); }
+.right-panel[data-kind="job"] .meta { display: flex; gap: 0.625rem; flex-wrap: wrap; align-items: center; }
+.right-panel[data-kind="job"] .meta a { color: var(--accent); }
+.right-panel .field[data-field="log"] > pre.log { max-height: 24rem; }
+
+/* ---- sign-in / setup gate ---- */
+.gate-page { display: flex; flex-direction: column; min-height: 100vh; height: 100%; background: var(--sheet); }
+.gate-header { flex: none; padding: 0 var(--space-md); }
+.gate-body { flex: 1; min-height: 0; overflow-y: auto; background: var(--sheet); }
+.gate { width: min(100%, calc(var(--form-max-w) + 2 * var(--content-pad))); margin: 12vh auto; padding: 1.5rem var(--content-pad); box-sizing: border-box; }
+.gate h1, .gate h2 { font-size: var(--font-size-logo); font-weight: 700; margin-bottom: 0.8rem; }
+.gate form.login { display: grid; gap: var(--space-sm); margin-top: 0.8rem; }
+.gate form.login input { width: 100%; }
+
+/* ---- narrow screens: one panel at a time. The left panel opens from the menu button; the right panel replaces the center panel. ---- */
+@media (max-width: 53.75rem) {
+  :root { --panel-head-height: 2.75rem; }
+  .shell, .shell.has-right { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100vh; }
+  .panel + .panel { box-shadow: inset 0 1px 0 var(--line); }
+  body.nav-open .shell { grid-template-rows: auto minmax(0, 1fr); }
+  .left-panel { display: none; max-height: 70vh; }
+  body.nav-open .left-panel { display: flex; }
+  .menubtn { display: inline-grid; place-items: center; }
+  .panel-header .back { display: inline-grid; }
+  .panel-header .details-close { display: none; }
+  .shell.has-right .right-panel { display: none; }
+  .shell.has-right.right-open .right-panel { display: flex; }
+  .shell.has-right.right-open .center-panel { display: none; }
+  .right-panel .field[data-field="content"] { flex: 0 0 auto; min-height: 0; }
+  .right-panel .field[data-field="content"] > .task-content { flex: 0 0 auto; min-height: 8rem; max-height: none; overflow: visible; }
+  .right-panel .field[data-field="content"] .content-input { height: 8.75rem; min-height: 7.5rem; overflow: auto; }
+}

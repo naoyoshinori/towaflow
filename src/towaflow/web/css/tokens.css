@@ -1,0 +1,130 @@
+:root {
+  /* The light theme: white surfaces on a Slate Canvas ground with teal accents.
+     Teal #0d9488 is 3.74:1 on white, enough for the focus ring and large marks but not for text, so everything that
+     carries text (buttons, links) uses Dark Teal #0f766e (5.47:1). Status colors below are separate. */
+  --ground: #eef2f6;  /* Slate Canvas: the page ground, hidden while the panels fill the window */
+  --head: #0f172a;  /* the panel header: Slate Black, so it reads apart from the body (white on it is 17:1) */
+  --head-line: #334155;
+  --head-border: #475569;
+  --head-ink: #f1f5f9;
+  --head-ink-label: #e2e8f0;
+  --head-ink-soft: #cbd5e1;
+  --head-ink-strong: #ffffff;
+  --head-accent: #5eead4;
+  --head-hover: rgba(255, 255, 255, 0.14);
+  --sel-strong: #dce4ee;  /* a selected row or navigation item: neutral, a step darker than the hover */
+  --sel-strong-ink: #0f172a;
+  --sel-bar: #64748b;  /* its left-edge bar (3.9:1 on the fill) */
+  --aside: #f8fafc;  /* the right panel's ground, a step below the white centre */
+  --aside-hover: #e8eef3;
+  --panel: #ffffff;
+  --sheet: #ffffff;
+  --card: #ffffff;
+  --wash: #f8fafc;  /* a quiet fill inside a surface: code, tags, table heads */
+  --code-bg: #f1f5f9;
+  --hover: #e8edf4;  /* a hovered row or button: visible on white and on the --aside ground */
+  --ink: #1e293b;
+  --ink-label: #334155;  /* titles of fields, table heads, tabs */
+  --ink-soft: #64748b;
+  --on-dark: #ffffff;
+  /* Light-surface defaults for controls nested inside the dark panel header or light editor headers. */
+  --light-ink: #1e293b;
+  --light-ink-label: #334155;
+  --light-ink-soft: #64748b;
+  --light-accent: #0f766e;
+  --light-hover: #e8edf4;
+  --light-control-hover: #f1f5f9;
+  --line: #e2e8f0;  /* dividers and the frames of surfaces and cards */
+  --line-button: #cbd5e1;  /* the border of buttons, pills, and pressed controls */
+  --line-input: #7c8ca3;  /* the border of form inputs, selects, and textareas (3.4:1 against white) */
+  --focus-border: #38bdf8;  /* the border of a focused field and the outline of a focused button or link: light blue, never green */
+  --focus-ring: rgba(56, 189, 248, 0.25);  /* the single halo around a focused field */
+  --focus-error-ring: rgba(176, 65, 44, 0.16);  /* halo around a focused invalid field */
+  --accent: #0f766e;  /* Dark Teal: the primary buttons and the logo (green is for nothing else); white text on it is 5.47:1 */
+  --accent-ink: #ffffff;
+  --accent-strong: #115e59;  /* hovered primary actions */
+  --accent-active: #0d4f4b;  /* pressed primary actions */
+  --sel: #eef2f6;  /* a quietly selected item (a pill, a pressed icon button) */
+  --draft: #6b7785;
+  --ready: #0e7c6b;
+  --link: #0969da;  /* Markdown links: 5.19:1 on white, 4.96:1 on --wash */
+  --link-hover: #0550ae;
+  --running: #1b7fc4;
+  --done: #1d7a5a;
+  --hold: #7a6a58;
+  --trouble: #b0412c;
+  --status-running-bg: #e0f2fe;
+  --action-bg: #f0f9ff;  /* light blue fill for action-required notification cards */
+  --action-hover: var(--status-running-bg);  /* hovered action-required notification cards */
+  --status-done-bg: #dcfce7;
+  --warn: #d97706;
+  --warn-badge: #8a5a00;
+  --warn-bar: #a16207;
+  --pin-active: #dc2626;
+  --pin-active-bg: #fef2f2;
+  --danger-bg: #fff1f1;  /* light red fill for destructive buttons and error inputs */
+  --danger-hover: #fee2e2;  /* hovered destructive controls and error rows */
+  --danger-active: #fecaca;  /* pressed destructive controls */
+  --danger-line: #dcb3aa;  /* border for destructive buttons */
+  --field-error-bg: var(--danger-bg);  /* the background of an input that has an error */
+  --popup-warn-bg: #fbf3e4;
+  --log-bg: #11202c;
+  --log-ink: #d8e3ec;
+  --cmd-bg: #1c2128;
+  --cmd-ink: #e6edf3;
+  --cmd-warn: #ffb86c;
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  /* Type roles. A screen title and a section title share a size; weight and space tell them apart. */
+  --font-size-logo: 1.25rem;
+  --font-size-title: 1rem;
+  --font-size-section: 1rem;
+  --font-size-body: 1rem;
+  --font-size-secondary: 0.875rem;
+  --font-size-caption: 0.75rem;
+  --line-height-body: 1.5;
+  --line-height-heading: 1.25;
+  /* Three steps for a gap, a padding or a margin that is already one of them. The panel inset, control
+     heights and radii are not on this scale. */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --icon-size: 1.25rem;     /* 20px: standard action icons */
+  --icon-size-md: 1rem;     /* 16px: inline Instruction row icons */
+  --icon-size-sm: 0.875rem; /* 14px: flyout arrows and compact/mark menu icons */
+  --icon-size-xs: 0.75rem;  /* 12px: fold and dropdown chevrons */
+  --ctl-h: var(--input-h);  /* 36px: a button is as high as a field; the other control height is --ctl-h-sm */
+  --ctl-h-sm: 1.75rem;  /* 28px: a small button, or a compact select that has not moved to the field height */
+  /* Corner radii: 6px compact, 8px standard controls/cards, 12px large containers, 999px pills */
+  --radius-sm: 0.375rem;  /* 6px */
+  --radius-md: 0.5rem;    /* 8px */
+  --radius-lg: 0.75rem;   /* 12px */
+  --radius-pill: 999px;
+  --ctl-r: var(--radius-md);  /* alias for standard control/card radius (8px) */
+  /* Elevation shadows */
+  --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-float: 0 4px 16px -4px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-popup: 0 8px 24px rgba(15, 23, 42, 0.14);
+  --shadow-dialog: 0 0.75rem 2.5rem rgba(15, 23, 42, 0.35);
+  /* Stacking layers (z-index) */
+  --z-base: 1;
+  --z-sticky: 2;
+  --z-grip: 3;
+  --z-dock: 4;
+  --z-float: 5;
+  --z-overlay: 10;
+  --z-popover: 20;
+  --z-panel: 30;
+  --z-menu: 1000;
+  --z-menu-sub: 1001;
+  --ctl-gap: 0.4rem;
+  --content-pad: 2rem;  /* the side margin of the content of the center and the right panel: 48rem of content in 52rem */
+  --form-max-w: 48rem;  /* 768px: the widest a settings form or Memory grows, so a field does not stretch across a wide window */
+  --input-h: 2.25rem;  /* 36px: one line, the border included (1 + 5 + 24 + 5 + 1) */
+  --input-x: 0.5rem;  /* 8px: the side inset of a field */
+  --input-y: 0.3125rem;  /* 5px: the vertical inset of a field */
+  --panel-gap: 0rem;  /* the panels touch each other and the window edge */
+  --panel-radius: 0;  /* square panels: the header bars meet into one dark band */
+  --panel-pad: 0.5rem;  /* 8px inset of a panel header, body and footer; the same length as --space-sm */
+  --panel-head-height: 3rem;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}

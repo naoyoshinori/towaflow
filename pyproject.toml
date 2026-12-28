@@ -1,0 +1,126 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "towaflow"
+version = "0.1.0"
+description = "A local-first context orchestration platform for human-AI collaboration."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["ai", "agents", "coding-agents", "task-management", "automation", "cli"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development",
+]
+dependencies = [
+    "towaflow-runtime>=0.1.0,<0.2.0",
+    "uvicorn>=0.54.0",
+    "fastapi>=0.162.0",
+    "sqlalchemy>=2.0.41",
+    "mcp>=2.3",
+    "pyyaml>=6.0.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/naoyoshinori/towaflow"
+Repository = "https://github.com/naoyoshinori/towaflow"
+Documentation = "https://github.com/naoyoshinori/towaflow/blob/main/docs/README.md"
+Issues = "https://github.com/naoyoshinori/towaflow/issues"
+
+[project.optional-dependencies]
+dev = [
+    "towaflow-runner>=0.1.0,<0.2.0",
+    "ruff>=0.16.10,<0.18.0",
+    "mypy>=2.4.1,<2.6.0",
+    "pytest~=9.2",
+    "pytest-xdist~=3.9",
+    "pytest-timeout~=2.4",
+    "jsonschema>=4.23",
+    "coverage~=7.18",
+    "playwright>=1.64.1",
+]
+audit = ["pip-audit~=2.10.1"]
+
+[project.scripts]
+towaflow = "towaflow.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+towaflow = ["web/*", "web/**/*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "PIE", "RET", "S", "ARG", "UP", "SIM", "RUF100"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "ARG"]
+"tools/**" = ["S101", "S105", "S108", "S110", "S603"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+show_error_codes = true
+check_untyped_defs = true
+files = [
+    "src/towaflow",
+    "tests/support",
+    "tests/conftest.py",
+    "tests/docs",
+    "tests/e2e",
+]
+
+[tool.coverage.run]
+source = ["towaflow"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+precision = 1
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+    "@overload",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+markers = [
+    "layer_unit: Isolated unit tests (tests/unit/)",
+    "layer_backend: Backend scenario and API tests (tests/scenarios/backend/)",
+    "layer_frontend: Playwright browser journey tests (tests/scenarios/frontend/)",
+    "layer_e2e: End-to-end live daemon subprocess tests (tests/e2e/)",
+    "layer_docs: Documentation link and terminology invariant tests (tests/docs/)",
+    "quick: Sub-second pure/in-memory tier",
+    "fast: Default pre-commit feedback tier",
+    "deep: Heavy daemon, network, browser, crash-recovery, or E2E tier",
+    "domain_work: Work & Execution domain (Task, Queue, Job, Workflow)",
+    "domain_conversation: Conversation & Interaction domain (Chat, Conversation, Turn, Message, AgentRequest, AutoApproval)",
+    "domain_workspace: Workspace domain (Workspace, Memory, PermissionRule, Files)",
+    "domain_catalog: Agent & Knowledge Catalog domain (AgentTool, AgentPreset, Knowledge)",
+    "domain_agent_acl: Agent Execution ACL domain (ACP/Command adapters, MCP bridge, probe)",
+    "domain_platform: Platform Operations domain (Auth, Tokens, Settings, Audit, Notifications, CLI, Network)",
+    "domain_architecture: Architecture & contract invariants (boundaries, OpenAPI/TS/schema, docs)",
+    "requires_node: Requires Node.js runtime on PATH",
+    "requires_chromium: Requires Playwright and Chromium executable",
+    "requires_docker: Requires Docker daemon and docker compose plugin",
+    "requires_subprocess: Spawns OS subprocesses or daemon processes",
+    "requires_network_loopback: Binds local loopback network sockets",
+    "daemon_setup: Isolated daemon CLI setup lifecycle tests (test_cli_setup.py)",
+]

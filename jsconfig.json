@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "checkJs": true,
+    "allowJs": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "skipLibCheck": true,
+    "strict": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "strictBindCallApply": true,
+    "strictFunctionTypes": true,
+    "noImplicitThis": true
+  },
+  "include": [
+    "src/towaflow/web/app.js",
+    "src/towaflow/web/js/**/*.js",
+    "docs/generated/api-v1.d.ts"
+  ],
+  "exclude": [
+    "src/towaflow/web/vendor/**"
+  ]
+}

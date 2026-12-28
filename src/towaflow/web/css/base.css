@@ -1,0 +1,27 @@
+* { box-sizing: border-box; }
+html { font-size: 100%; }
+html, body { height: 100%; margin: 0; overflow: hidden; }  /* each panel scrolls by itself; mermaid's temporary measuring element must not show a page scrollbar */
+body { background: var(--ground); color: var(--ink); font: var(--font-size-body)/var(--line-height-body) var(--sans); padding: var(--panel-gap); }
+button, input, select, textarea { font: inherit; color: inherit; }
+input, select, textarea { font-size: var(--font-size-body); line-height: var(--line-height-body); }
+button, .btn { font-size: var(--font-size-secondary); }
+:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 2px; }  /* buttons, links, chips; a text control draws border + ring instead (below) */
+h1, h2, h3 { margin: 0; line-height: var(--line-height-heading); }
+h1 { font-size: var(--font-size-logo); font-weight: 700; }
+h2 { font-size: var(--font-size-title); font-weight: 700; margin-bottom: var(--space-md); }
+h3 { font-size: var(--font-size-section); color: var(--ink); font-weight: 600; margin-top: var(--space-md); margin-bottom: var(--space-sm); }
+h3.spaced { margin-top: var(--space-md); }
+p { margin: 0 0 0.6rem; }
+.hidden, [hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.boot-loading { min-height: 100vh; display: grid; place-items: center; background: var(--sheet); }
+
+table { border-collapse: collapse; width: 100%; font-size: var(--font-size-secondary); }
+th, td { text-align: left; padding: 0.35rem 0.6rem 0.35rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-label); font-weight: 600; }
+.mono, pre.log { font-family: var(--mono); font-size: var(--font-size-secondary); }
+pre.log { background: var(--log-bg); color: var(--log-ink); padding: 0.8rem; border-radius: var(--radius-sm); overflow: auto; max-height: 21.25rem; margin: 0.4rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .iconbtn { transition: border-color 0.12s, background 0.12s; }
+}

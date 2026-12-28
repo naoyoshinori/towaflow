@@ -1,0 +1,114 @@
+name: Install TowaFlow runtime and runner wheels
+description: Download, SHA-256 verify, and install TowaFlow companion wheels from GitHub Releases.
+
+inputs:
+  token:
+    description: GitHub token for downloading public release assets (defaults to github.token).
+    required: false
+    default: ${{ github.token }}
+  runtime-tag:
+    description: Release tag for naoyoshinori/towaflow-runtime (e.g. v0.1.0).
+    required: true
+  runner-tag:
+    description: Optional release tag for naoyoshinori/towaflow-runner (e.g. v0.1.0).
+    required: false
+    default: ""
+  wheel-dir:
+    description: Optional directory where verified .whl files are saved for reuse (e.g. Docker E2E).
+    required: false
+    default: ""
+  python:
+    description: Python executable to run pip install with.
+    required: false
+    default: python
+
+runs:
+  using: composite
+  steps:
+    - name: Download, verify, and install companion wheels
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        RUNTIME_TAG: ${{ inputs.runtime-tag }}
+        RUNNER_TAG: ${{ inputs.runner-tag }}
+        WHEEL_DIR: ${{ inputs.wheel-dir }}
+        PYTHON_BIN: ${{ inputs.python }}
+      run: |
+        set -euo pipefail
+
+        tmp_dir="$(mktemp -d)"
+        trap 'rm -rf "${tmp_dir}"' EXIT
+
+        install_release() {
+          local repo="$1"
+          local tag="$2"
+          local name="${repo#*/}"
+          local pkg_dir="${tmp_dir}/${name}"
+          mkdir -p "${pkg_dir}"
+
+          echo "==> Downloading ${repo}@${tag} wheel and SHA256SUMS.txt"
+          gh release download "${tag}" \
+            --repo "${repo}" \
+            --pattern "*.whl" \
+            --pattern "SHA256SUMS.txt" \
+            --dir "${pkg_dir}"
+
+          "${PYTHON_BIN}" - "${pkg_dir}" "${repo}" "${tag}" <<'PY'
+        import hashlib
+        import hmac
+        import sys
+        from pathlib import Path
+
+        pkg_dir = Path(sys.argv[1])
+        repo, tag = sys.argv[2], sys.argv[3]
+        sums_path = pkg_dir / "SHA256SUMS.txt"
+        if not sums_path.is_file():
+            raise SystemExit(f"SHA256SUMS.txt missing from {repo}@{tag}")
+
+        wheels = sorted(pkg_dir.glob("*.whl"))
+        if len(wheels) != 1:
+            raise SystemExit(f"Expected exactly 1 wheel in {repo}@{tag}, found: {[w.name for w in wheels]}")
+        wheel = wheels[0]
+
+        matches: list[str] = []
+        for raw_line in sums_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            parts = line.split(maxsplit=1)
+            if len(parts) != 2:
+                continue
+            digest, filename = parts[0].lower(), parts[1].lstrip("*").strip()
+            if filename == wheel.name:
+                if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+                    raise SystemExit(f"Invalid SHA-256 digest in SHA256SUMS.txt for {wheel.name}: {digest!r}")
+                matches.append(digest)
+
+        if len(matches) != 1:
+            raise SystemExit(
+                f"Expected exactly 1 SHA256SUMS.txt entry for {wheel.name} in {repo}@{tag}, found {len(matches)}"
+            )
+
+        actual = hashlib.sha256(wheel.read_bytes()).hexdigest()
+        if not hmac.compare_digest(actual, matches[0]):
+            raise SystemExit(
+                f"SHA-256 mismatch for {wheel.name} ({repo}@{tag}): expected {matches[0]}, got {actual}"
+            )
+        print(f"Verified {wheel.name} sha256:{actual}")
+        PY
+
+          local wheel_file
+          wheel_file="$(find "${pkg_dir}" -maxdepth 1 -type f -name '*.whl')"
+
+          if [[ -n "${WHEEL_DIR}" ]]; then
+            mkdir -p "${WHEEL_DIR}"
+            cp "${wheel_file}" "${WHEEL_DIR}/"
+          fi
+
+          "${PYTHON_BIN}" -m pip install --no-deps "${wheel_file}"
+        }
+
+        install_release "naoyoshinori/towaflow-runtime" "${RUNTIME_TAG}"
+        if [[ -n "${RUNNER_TAG}" ]]; then
+          install_release "naoyoshinori/towaflow-runner" "${RUNNER_TAG}"
+        fi

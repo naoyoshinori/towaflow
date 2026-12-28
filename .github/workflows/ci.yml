@@ -1,0 +1,368 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      runtime_tag:
+        description: "Optional towaflow-runtime release tag override (defaults to env.TOWAFLOW_RUNTIME_TAG)"
+        required: false
+        default: ""
+      runner_tag:
+        description: "Optional towaflow-runner release tag override (defaults to env.TOWAFLOW_RUNNER_TAG)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TOWAFLOW_RUNTIME_TAG: v0.1.0
+  TOWAFLOW_RUNNER_TAG: v0.1.0
+
+jobs:
+  tests:
+    name: Fast tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Install external dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements.txt
+          python -m pip install --require-hashes -r requirements-dev.txt
+
+      - name: Install TowaFlow runtime and runner wheels
+        uses: ./.github/actions/install-towaflow-packages
+        with:
+          runtime-tag: ${{ inputs.runtime_tag || env.TOWAFLOW_RUNTIME_TAG }}
+          runner-tag: ${{ inputs.runner_tag || env.TOWAFLOW_RUNNER_TAG }}
+
+      - name: Install TowaFlow
+        run: python -m pip install --no-deps .
+
+      - name: Run fast test suite
+        env:
+          PYTHON: python
+        run: |
+          bash tools/test.sh --plan --profile fast --strict
+          bash tools/test.sh --profile fast --strict
+
+      - name: Upload fast test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-fast-py${{ matrix.python-version }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            .test-results/latest/summary.json
+            .test-results/latest/junit-*.xml
+            .test-results/latest/durations.txt
+
+      - name: Upload fast failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-failures-fast-py${{ matrix.python-version }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: .test-results/latest/failures/
+
+      - name: Smoke-test installed CLI
+        env:
+          TOWAFLOW_HOME: ${{ runner.temp }}/towaflow-smoke
+        run: |
+          towaflow --version
+          towaflow init
+          # workspace list is a client of the daemon, so start one (the output holds a login token: keep it out of the log)
+          towaflow start -d > /dev/null
+          trap 'towaflow stop' EXIT
+          towaflow status > /dev/null
+          towaflow workspace list
+
+  deep-backend:
+    name: Deep CLI, network, events, and E2E tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install external dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements.txt
+          python -m pip install --require-hashes -r requirements-dev.txt
+
+      - name: Install TowaFlow runtime and runner wheels
+        uses: ./.github/actions/install-towaflow-packages
+        with:
+          runtime-tag: ${{ inputs.runtime_tag || env.TOWAFLOW_RUNTIME_TAG }}
+          runner-tag: ${{ inputs.runner_tag || env.TOWAFLOW_RUNNER_TAG }}
+          wheel-dir: ${{ runner.temp }}/towaflow-wheels
+
+      - name: Install TowaFlow
+        run: python -m pip install --no-deps .
+
+      - name: Run deep backend and E2E tests
+        env:
+          PYTHON: python
+          TOWAFLOW_E2E_WHEEL_DIR: ${{ runner.temp }}/towaflow-wheels
+        run: |
+          bash tools/test.sh --plan --profile deep --layer backend,e2e --strict -- -m "deep and not daemon_setup"
+          bash tools/test.sh --profile deep --layer backend,e2e --strict -- -m "deep and not daemon_setup"
+
+      - name: Upload deep backend test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-deep-backend-py${{ matrix.python-version }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            .test-results/latest/summary.json
+            .test-results/latest/junit-*.xml
+            .test-results/latest/durations.txt
+
+      - name: Upload deep backend failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-failures-deep-backend-py${{ matrix.python-version }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: .test-results/latest/failures/
+
+  daemon:
+    name: Daemon CLI setup tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install external dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements.txt
+          python -m pip install --require-hashes -r requirements-dev.txt
+
+      - name: Install TowaFlow runtime wheel
+        uses: ./.github/actions/install-towaflow-packages
+        with:
+          runtime-tag: ${{ inputs.runtime_tag || env.TOWAFLOW_RUNTIME_TAG }}
+
+      - name: Install TowaFlow
+        run: python -m pip install --no-deps .
+
+      - name: Run daemon setup tests
+        env:
+          PYTHON: python
+        run: |
+          bash tools/test.sh --plan --profile deep --layer backend --strict -- -m "daemon_setup"
+          bash tools/test.sh --profile deep --layer backend --strict -- -m "daemon_setup"
+
+      - name: Upload daemon setup test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-daemon-py${{ matrix.python-version }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            .test-results/latest/summary.json
+            .test-results/latest/junit-*.xml
+            .test-results/latest/durations.txt
+
+      - name: Upload daemon setup failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-failures-daemon-py${{ matrix.python-version }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: .test-results/latest/failures/
+
+  browser:
+    name: Browser tests (Python 3.13, shard ${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install external dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements.txt
+          python -m pip install --require-hashes -r requirements-dev.txt
+
+      - name: Install TowaFlow runtime wheel
+        uses: ./.github/actions/install-towaflow-packages
+        with:
+          runtime-tag: ${{ inputs.runtime_tag || env.TOWAFLOW_RUNTIME_TAG }}
+
+      - name: Install TowaFlow
+        run: python -m pip install --no-deps .
+
+      - name: Install Chromium for the browser tests
+        run: python -m playwright install --with-deps chromium
+
+      - name: Run browser tests (shard ${{ matrix.shard }}/3)
+        env:
+          PYTHON: python
+        run: |
+          bash tools/test.sh --plan --profile deep --layer frontend --shard ${{ matrix.shard }}/3 --strict
+          bash tools/test.sh --profile deep --layer frontend --shard ${{ matrix.shard }}/3 --strict
+
+      - name: Upload browser test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-browser-shard-${{ matrix.shard }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            .test-results/latest/summary.json
+            .test-results/latest/junit-*.xml
+            .test-results/latest/durations.txt
+
+      - name: Upload browser failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-failures-browser-shard-${{ matrix.shard }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: .test-results/latest/failures/
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install external dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements.txt
+          python -m pip install --require-hashes -r requirements-dev.txt
+
+      - name: Install TowaFlow runtime and runner wheels
+        uses: ./.github/actions/install-towaflow-packages
+        with:
+          runtime-tag: ${{ inputs.runtime_tag || env.TOWAFLOW_RUNTIME_TAG }}
+          runner-tag: ${{ inputs.runner_tag || env.TOWAFLOW_RUNNER_TAG }}
+
+      - name: Install TowaFlow
+        run: python -m pip install --no-deps .
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Install TypeScript compiler
+        run: npm install --global typescript@7.0.2
+
+      - name: Run repository static checks
+        env:
+          PYTHON: python
+        run: bash tools/check.sh --strict
+
+  security-audit:
+    name: Dependency security audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-audit.txt
+
+      - name: Install pip-audit
+        run: python -m pip install --require-hashes -r requirements-audit.txt
+
+      - name: Audit pinned dependencies
+        run: |
+          python -m pip_audit -r requirements.txt --no-deps --disable-pip
+          python -m pip_audit -r requirements-dev.txt --no-deps --disable-pip
+          python -m pip_audit -r requirements-audit.txt --no-deps --disable-pip
