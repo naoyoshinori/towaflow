@@ -586,6 +586,10 @@ class EndToEndReportingContractTests(unittest.TestCase):
                 "    return;\n"
                 "  }\n"
                 "  const timer = setTimeout(resolve, 30000);\n"
+                '  process.once("SIGTERM", () => {\n'
+                "    clearTimeout(timer);\n"
+                "    process.exit(143);\n"
+                "  });\n"
                 '  t.signal?.addEventListener("abort", () => {\n'
                 "    clearTimeout(timer);\n"
                 "    resolve();\n"
@@ -630,8 +634,11 @@ class EndToEndReportingContractTests(unittest.TestCase):
                 os.killpg(proc.pid, signal.SIGTERM)
                 proc.wait(timeout=10)
             finally:
-                if proc.poll() is None:
+                import contextlib
+
+                with contextlib.suppress(ProcessLookupError):
                     os.killpg(proc.pid, signal.SIGKILL)
+                if proc.poll() is None:
                     proc.wait(timeout=5)
                 if proc.stdout is not None:
                     proc.stdout.close()
