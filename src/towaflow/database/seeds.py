@@ -133,5 +133,6 @@ def seed_container_profiles(platform: str | None = None) -> tuple[tuple[str, str
     """Return default Container Profiles."""
     return (("towaflow-antigravity", "TowaFlow Antigravity", "agent", antigravity_compose_yaml(platform)),)
 
+
 # (name, display_name, service, compose_yaml)
 SEED_CONTAINER_PROFILES: tuple[tuple[str, str, str, str], ...] = seed_container_profiles()
