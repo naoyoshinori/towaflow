@@ -16,22 +16,21 @@ const DEFAULT_COMPOSE_TEMPLATE = `services:
     # Build from ghcr.io/naoyoshinori/towaflow-base:0.1 for other ACP CLIs
     image: ghcr.io/naoyoshinori/towaflow-antigravity:0.1
     working_dir: /workspace
-    # On Windows Docker Desktop, uncomment user: "0:0" and mount credentials under /root/
-    # (NTFS bind mounts appear as root:root, blocking non-root reads of 0600 OAuth tokens):
-    # user: "0:0"
+    ipc: host
+    shm_size: "1gb"
     volumes:
       - "\${TOWAFLOW_WORK_DIR}:/workspace"
-      # Mount provider credentials or persistent state (Linux / macOS):
-      # - ~/.gemini:/home/towaflow/.gemini
-      # - ~/.config/antigravity:/home/towaflow/.config/antigravity
-      # Mount provider credentials on Windows (with user: "0:0"):
-      # - ~/.gemini:/root/.gemini
-      # - ~/.config/antigravity:/root/.config/antigravity
+      # Persist CLI credentials and /home/towaflow across Workspaces & probes:
+      - towaflow_home:/home/towaflow
     # Forward host API keys (also add to security.pass_env in config.toml):
     # environment:
     #   - ANTHROPIC_API_KEY
     #   - GEMINI_API_KEY
     #   - OPENAI_API_KEY
+
+volumes:
+  towaflow_home:
+    name: towaflow-agent-home
 `;
 
 const COMPOSE_VARIABLES = [
