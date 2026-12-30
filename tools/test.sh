@@ -281,12 +281,21 @@ fi
 TEST_TMPDIR="$(mktemp -d "${TMPDIR:-/tmp}/towaflow-testrun.XXXXXX")"
 export TMPDIR="$TEST_TMPDIR" TEMP="$TEST_TMPDIR" TMP="$TEST_TMPDIR"
 RUN_DIR=""
+CHILD_PID=""
 cleanup_tmpdir() {
   rm -rf "$TEST_TMPDIR"
 }
+handle_signal() {
+  local rc="$1"
+  trap - INT TERM
+  if [[ -n "$CHILD_PID" ]]; then
+    kill -TERM "$CHILD_PID" 2>/dev/null || true
+  fi
+  exit "$rc"
+}
 trap cleanup_tmpdir EXIT
-trap 'cleanup_tmpdir; exit 130' INT
-trap 'cleanup_tmpdir; exit 143' TERM
+trap 'handle_signal 130' INT
+trap 'handle_signal 143' TERM
 
 export PYTHONPATH="$ROOT/src:$ROOT${PYTHONPATH:+:$PYTHONPATH}"
 
@@ -433,8 +442,11 @@ else
     PYTEST_RUN_ARGS+=(--junitxml="$RUN_DIR/junit-python.xml")
     PYTEST_RUN_ARGS+=("${PYTEST_COMMON_ARGS[@]}")
     set +e
-    "$PYTHON" -m pytest "${PYTEST_RUN_ARGS[@]}"
+    "$PYTHON" -m pytest "${PYTEST_RUN_ARGS[@]}" &
+    CHILD_PID=$!
+    wait "$CHILD_PID"
     PY_RC=$?
+    CHILD_PID=""
     set -e
     if [[ "$PY_RC" != 0 ]]; then
       OVERALL_RC=$PY_RC
@@ -446,8 +458,11 @@ else
     node --test \
       --test-reporter=spec --test-reporter-destination=stdout \
       --test-reporter=junit --test-reporter-destination="$RUN_DIR/junit-js.xml" \
-      "${JS_FILES[@]}"
+      "${JS_FILES[@]}" &
+    CHILD_PID=$!
+    wait "$CHILD_PID"
     JS_RC=$?
+    CHILD_PID=""
     set -e
     if [[ "$JS_RC" != 0 && "$OVERALL_RC" == 0 ]]; then
       OVERALL_RC=$JS_RC
