@@ -580,7 +580,17 @@ class EndToEndReportingContractTests(unittest.TestCase):
             js_dir.mkdir()
             (js_dir / "slow.test.mjs").write_text(
                 'import test from "node:test";\n'
-                'test("sleep for sigterm", () => new Promise((resolve) => setTimeout(resolve, 30000)));\n',
+                'test("sleep for sigterm", (t) => new Promise((resolve) => {\n'
+                "  if (t.signal?.aborted) {\n"
+                "    resolve();\n"
+                "    return;\n"
+                "  }\n"
+                "  const timer = setTimeout(resolve, 30000);\n"
+                '  t.signal?.addEventListener("abort", () => {\n'
+                "    clearTimeout(timer);\n"
+                "    resolve();\n"
+                "  }, { once: true });\n"
+                "}));\n",
                 encoding="utf-8",
             )
             env = dict(os.environ)
@@ -623,6 +633,10 @@ class EndToEndReportingContractTests(unittest.TestCase):
                 if proc.poll() is None:
                     os.killpg(proc.pid, signal.SIGKILL)
                     proc.wait(timeout=5)
+                if proc.stdout is not None:
+                    proc.stdout.close()
+                if proc.stderr is not None:
+                    proc.stderr.close()
 
             assert interrupted_dir is not None
             self.assertTrue((interrupted_dir / ".in_progress").exists(), "SIGTERM must leave .in_progress intact")
