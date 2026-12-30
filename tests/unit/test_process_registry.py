@@ -216,15 +216,25 @@ class RunnerRecordTests(RegistryCase):
     def test_a_run_is_recorded_while_it_lasts_and_removed_when_it_ends(self):
         runner = ProcessRunner(terminate_grace_sec=0.1, poll_interval_sec=0.01, registry=self.registry)
         seen: list[tuple[int, str]] = []
-        code = "import time; time.sleep(0.5)"
+        release_file = Path(self.temporary.name) / "release.flag"
+        code = (
+            "import pathlib, time\n"
+            f"flag = pathlib.Path({str(release_file)!r})\n"
+            "deadline = time.monotonic() + 10.0\n"
+            "while not flag.exists() and time.monotonic() < deadline:\n"
+            "    time.sleep(0.01)\n"
+        )
 
         def watch(_stream, _text):
             pass
 
         def look():
-            with contextlib.suppress(AssertionError):
-                found = wait_until(self.rows, "running process row to be recorded", timeout=1.0, every=0.01)
-                seen.extend(found)
+            try:
+                with contextlib.suppress(AssertionError):
+                    found = wait_until(self.rows, "running process row to be recorded", timeout=5.0, every=0.01)
+                    seen.extend(found)
+            finally:
+                release_file.write_text("1", encoding="utf-8")
 
         watcher = threading.Thread(target=look)
         watcher.start()

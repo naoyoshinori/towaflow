@@ -153,6 +153,7 @@ class ProcessGroupRegistryContractTests(unittest.TestCase):
             fake_pkg = Path(tmpdir) / "towaflow"
             fake_pkg.mkdir()
             pid_file = Path(tmpdir) / "grandchild.pid"
+            pid_tmp = Path(tmpdir) / "grandchild.pid.tmp"
             (fake_pkg / "__init__.py").write_text("", encoding="utf-8")
             (fake_pkg / "__main__.py").write_text(
                 "import pathlib, signal, subprocess, sys, time\n"
@@ -162,13 +163,15 @@ class ProcessGroupRegistryContractTests(unittest.TestCase):
                 "'import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(60)'],\n"
                 "    start_new_session=True,\n"
                 ")\n"
-                f"pathlib.Path({str(pid_file)!r}).write_text(str(child.pid), encoding='utf-8')\n"
+                f"tmp = pathlib.Path({str(pid_tmp)!r})\n"
+                "tmp.write_text(str(child.pid), encoding='utf-8')\n"
+                f"tmp.replace(pathlib.Path({str(pid_file)!r}))\n"
                 "time.sleep(60)\n",
                 encoding="utf-8",
             )
             env = {**os.environ, "PYTHONPATH": tmpdir, TAG: tag}
             with self.assertRaises(subprocess.TimeoutExpired):
-                run_cli(env, "hang", timeout=0.6)
+                run_cli(env, "hang", timeout=1.5)
 
             grandchild_pid = int(_wait_for_file(pid_file, timeout=2.0))
             self.assertFalse(alive(grandchild_pid))
@@ -183,6 +186,7 @@ class ProcessGroupRegistryContractTests(unittest.TestCase):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmpdir:
                 tag = f"pg-pytest-{mode}-{uuid.uuid4().hex}"
                 pid_file = Path(tmpdir) / "pids.txt"
+                pid_tmp = Path(tmpdir) / "pids.txt.tmp"
                 test_file = Path(tmpdir) / "test_leak_safety_net.py"
                 body = "time.sleep(10)" if "timeout" in mode else "raise AssertionError('aborted mid-body')"
                 test_file.write_text(
@@ -202,7 +206,9 @@ class ProcessGroupRegistryContractTests(unittest.TestCase):
                     "        start_new_session=True,\n"
                     "    )\n"
                     "    register_process(proc, tag=tag, label='leaked')\n"
-                    f"    pathlib.Path({str(pid_file)!r}).write_text(str(proc.pid), encoding='utf-8')\n"
+                    f"    tmp = pathlib.Path({str(pid_tmp)!r})\n"
+                    "    tmp.write_text(str(proc.pid), encoding='utf-8')\n"
+                    f"    tmp.replace(pathlib.Path({str(pid_file)!r}))\n"
                     f"    {body}\n",
                     encoding="utf-8",
                 )
@@ -241,6 +247,7 @@ class ProcessGroupRegistryContractTests(unittest.TestCase):
             fake_pkg = Path(tmpdir) / "towaflow"
             fake_pkg.mkdir()
             pid_file = Path(tmpdir) / "grandchild.pid"
+            pid_tmp = Path(tmpdir) / "grandchild.pid.tmp"
             (fake_pkg / "__init__.py").write_text("", encoding="utf-8")
             (fake_pkg / "__main__.py").write_text(
                 "import pathlib, signal, subprocess, sys, time\n"
@@ -250,7 +257,9 @@ class ProcessGroupRegistryContractTests(unittest.TestCase):
                 "'import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(60)'],\n"
                 "    start_new_session=True,\n"
                 ")\n"
-                f"pathlib.Path({str(pid_file)!r}).write_text(str(child.pid), encoding='utf-8')\n"
+                f"tmp = pathlib.Path({str(pid_tmp)!r})\n"
+                "tmp.write_text(str(child.pid), encoding='utf-8')\n"
+                f"tmp.replace(pathlib.Path({str(pid_file)!r}))\n"
                 "time.sleep(60)\n",
                 encoding="utf-8",
             )
@@ -259,7 +268,7 @@ class ProcessGroupRegistryContractTests(unittest.TestCase):
             daemon = daemon_env.Daemon(daemon_root, tag)
             with (
                 mock.patch.object(daemon_env, "SOURCE", Path(tmpdir)),
-                mock.patch.object(daemon_env, "REQUEST_TIMEOUT", 0.2),
+                mock.patch.object(daemon_env, "REQUEST_TIMEOUT", 1.5),
                 self.assertRaises(subprocess.TimeoutExpired),
             ):
                 daemon.cli("hang")
