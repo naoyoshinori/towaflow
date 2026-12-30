@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sys
 from typing import Any
 
 # (type, title, content, favorite)
@@ -107,46 +106,32 @@ SEED_PRESETS: tuple[tuple[str, tuple[str, ...], str | None, str | None], ...] = 
 )
 
 
-ANTIGRAVITY_COMPOSE_YAML_POSIX = """\
+ANTIGRAVITY_COMPOSE_YAML = """\
 services:
   agent:
     image: ghcr.io/naoyoshinori/towaflow-antigravity:0.1
     working_dir: /workspace
+    ipc: host
+    shm_size: "1gb"
     volumes:
       - "${TOWAFLOW_WORK_DIR}:/workspace"
-      - ~/.gemini:/home/towaflow/.gemini
-      - ~/.config/antigravity:/home/towaflow/.config/antigravity
-"""
+      - towaflow_home:/home/towaflow
 
-# Docker Desktop for Windows exposes NTFS bind-mounted files as root:root, so 0600 OAuth tokens
-# written by the Agent CLI become unreadable to the non-root `towaflow` user unless run as root.
-ANTIGRAVITY_COMPOSE_YAML_WINDOWS = """\
-services:
-  agent:
-    image: ghcr.io/naoyoshinori/towaflow-antigravity:0.1
-    user: "0:0"
-    working_dir: /workspace
-    volumes:
-      - "${TOWAFLOW_WORK_DIR}:/workspace"
-      - ~/.gemini:/root/.gemini
-      - ~/.config/antigravity:/root/.config/antigravity
+volumes:
+  towaflow_home:
+    name: towaflow-agent-home
 """
 
 
 def antigravity_compose_yaml(platform: str | None = None) -> str:
-    """Return the default Antigravity Compose YAML tailored for the host OS."""
-    resolved = sys.platform if platform is None else platform
-    if resolved == "win32":
-        return ANTIGRAVITY_COMPOSE_YAML_WINDOWS
-    return ANTIGRAVITY_COMPOSE_YAML_POSIX
+    """Return the default Antigravity Compose YAML (unified non-root named volume across OSes)."""
+    _ = platform
+    return ANTIGRAVITY_COMPOSE_YAML
 
 
 def seed_container_profiles(platform: str | None = None) -> tuple[tuple[str, str, str, str], ...]:
-    """Return default Container Profiles for ``platform`` (defaults to ``sys.platform``)."""
+    """Return default Container Profiles."""
     return (("towaflow-antigravity", "TowaFlow Antigravity", "agent", antigravity_compose_yaml(platform)),)
-
-
-ANTIGRAVITY_COMPOSE_YAML = antigravity_compose_yaml()
 
 # (name, display_name, service, compose_yaml)
 SEED_CONTAINER_PROFILES: tuple[tuple[str, str, str, str], ...] = seed_container_profiles()

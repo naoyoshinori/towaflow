@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "towaflow"
-version = "0.1.0"
+version = "0.1.1"
 description = "A local-first context orchestration platform for human-AI collaboration."
 readme = "README.md"
 requires-python = ">=3.12"

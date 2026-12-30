@@ -401,58 +401,35 @@ class ContainerProfileApiTests(unittest.TestCase):
         self.assertEqual(captured[0]["execution_target"].container_profile_name, "towaflow-antigravity")
         self.assertEqual(os.path.realpath(captured[0]["cwd"]), os.path.realpath(self.work))
 
-    def test_seeded_antigravity_profile_varies_by_host_platform(self) -> None:
+    def test_seeded_antigravity_profile_uses_unified_named_volume(self) -> None:
         from sqlalchemy import select
 
         from towaflow.database import Database
         from towaflow.database.core import create_database
         from towaflow.database.seeds import (
-            ANTIGRAVITY_COMPOSE_YAML_POSIX,
-            ANTIGRAVITY_COMPOSE_YAML_WINDOWS,
+            ANTIGRAVITY_COMPOSE_YAML,
             antigravity_compose_yaml,
         )
         from towaflow.database.tables import ContainerProfileRow
         from towaflow.execution.compose_runtime import validate_compose_yaml
 
-        self.assertEqual(antigravity_compose_yaml("linux"), ANTIGRAVITY_COMPOSE_YAML_POSIX)
-        self.assertEqual(antigravity_compose_yaml("darwin"), ANTIGRAVITY_COMPOSE_YAML_POSIX)
-        self.assertEqual(antigravity_compose_yaml("win32"), ANTIGRAVITY_COMPOSE_YAML_WINDOWS)
+        for platform in ("linux", "darwin", "win32"):
+            self.assertEqual(antigravity_compose_yaml(platform), ANTIGRAVITY_COMPOSE_YAML)
 
-        for compose_yaml in (ANTIGRAVITY_COMPOSE_YAML_POSIX, ANTIGRAVITY_COMPOSE_YAML_WINDOWS):
-            validate_compose_yaml(compose_yaml, "agent", work_directory=None)
+        validate_compose_yaml(ANTIGRAVITY_COMPOSE_YAML, "agent", work_directory=None)
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            win_db_path = Path(tmpdir) / "win-seed.db"
-            with patch("towaflow.database.seeds.sys.platform", "win32"):
-                create_database(win_db_path)
-            win_db = Database(win_db_path)
+            db_path = Path(tmpdir) / "seed.db"
+            create_database(db_path)
+            db = Database(db_path)
             try:
-                with win_db.read() as session:
-                    win_profile = session.scalar(
+                with db.read() as session:
+                    profile = session.scalar(
                         select(ContainerProfileRow).where(ContainerProfileRow.name == "towaflow-antigravity")
                     )
-                    assert win_profile is not None
-                    self.assertIn('user: "0:0"', win_profile.compose_yaml)
-                    self.assertIn("~/.gemini:/root/.gemini", win_profile.compose_yaml)
-                    self.assertIn("~/.config/antigravity:/root/.config/antigravity", win_profile.compose_yaml)
+                    assert profile is not None
+                    self.assertNotIn('user: "0:0"', profile.compose_yaml)
+                    self.assertIn("towaflow_home:/home/towaflow", profile.compose_yaml)
+                    self.assertIn("name: towaflow-agent-home", profile.compose_yaml)
             finally:
-                win_db.close()
-
-            posix_db_path = Path(tmpdir) / "posix-seed.db"
-            with patch("towaflow.database.seeds.sys.platform", "linux"):
-                create_database(posix_db_path)
-            posix_db = Database(posix_db_path)
-            try:
-                with posix_db.read() as session:
-                    posix_profile = session.scalar(
-                        select(ContainerProfileRow).where(ContainerProfileRow.name == "towaflow-antigravity")
-                    )
-                    assert posix_profile is not None
-                    self.assertNotIn('user: "0:0"', posix_profile.compose_yaml)
-                    self.assertIn("~/.gemini:/home/towaflow/.gemini", posix_profile.compose_yaml)
-                    self.assertIn(
-                        "~/.config/antigravity:/home/towaflow/.config/antigravity",
-                        posix_profile.compose_yaml,
-                    )
-            finally:
-                posix_db.close()
+                db.close()

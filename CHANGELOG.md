@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project aims to follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.1]
+
+### Changed
+
+- **Container Profiles:** Switched the seeded `towaflow-antigravity` profile and Web UI template from host `~/.gemini` / `~/.config/antigravity` bind mounts to a unified fixed-name Docker volume (`towaflow-agent-home:/home/towaflow`), removing the Windows `user: "0:0"` workaround and adding `ipc: host` / `shm_size: "1gb"` for Playwright Chromium stability.
+- **Documentation:** Added Docker `Volumes & Operations` and `Authentication` (API keys and first-time OAuth volume login) guidance to `README.md` and `docs/container-profiles.md`, and updated references to `/etc/agent-env.md`.
+
 ## [0.1.0]
 
 Initial public release of TowaFlow.

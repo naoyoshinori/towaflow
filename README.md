@@ -24,6 +24,16 @@ towaflow start
 
 `towaflow start` prints a local URL with a startup token so your browser signs in automatically.
 
+When using the default Docker Container Profile (`towaflow-antigravity`) with OAuth login, sign in once into the shared named volume from your terminal (or forward API keys via `security.pass_env` — see [Container Profiles](docs/container-profiles.md)):
+
+```bash
+docker run --rm -it \
+  -v towaflow-agent-home:/home/towaflow \
+  --entrypoint bash \
+  ghcr.io/naoyoshinori/towaflow-antigravity:0.1 \
+  -lc "agy auth login"
+```
+
 ## Key features
 
 - **Chat → Task → Execute:** Explore ideas in Chat, convert the result into a structured Task, and execute it in a clean New Chat with focused context.
