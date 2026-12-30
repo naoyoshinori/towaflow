@@ -31,7 +31,7 @@ docker run --rm -it \
   -v towaflow-agent-home:/home/towaflow \
   --entrypoint bash \
   ghcr.io/naoyoshinori/towaflow-antigravity:0.1 \
-  -lc "agy auth login"
+  -lc "agy login --no-browser"
 ```
 
 ## Key features

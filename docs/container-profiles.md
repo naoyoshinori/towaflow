@@ -108,7 +108,7 @@ docker run --rm -it \
   -v towaflow-agent-home:/home/towaflow \
   --entrypoint bash \
   ghcr.io/naoyoshinori/towaflow-antigravity:0.1 \
-  -lc "agy auth login"
+  -lc "agy login --no-browser"
 ```
 
 Open the printed URL in your host browser and complete login. Credentials are saved inside `towaflow-agent-home` and reused automatically across Workspaces, probes, and image upgrades.
